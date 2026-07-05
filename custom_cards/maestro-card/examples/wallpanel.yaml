@@ -1,0 +1,37 @@
+type: custom:maestro-card
+entity: media_player.kueche
+name: Kueche
+mode: wallpanel
+music_assistant:
+  enabled: true
+  auto_favorites: true
+  queue_mode: replace
+presets:
+  source: music_assistant_favorites
+  columns: 2
+  show_subtitle: true
+layout:
+  height: 620
+  min_height: 420
+  columns: 280px 1fr 260px
+  preset_width: 260
+  padding: 34
+  gap: 28
+  compact_breakpoint: 780
+  mobile_presets: scroll
+now_playing:
+  cover_size: 260
+  cover_shape: rounded
+  cover_pulse: true
+  blur_background: true
+style:
+  theme: studio
+  radius: 22
+  button_radius: 18
+  typography:
+    title_size: 44
+    artist_size: 20
+    meta_size: 12
+    preset_name_size: 13
+expert:
+  show_debug: false

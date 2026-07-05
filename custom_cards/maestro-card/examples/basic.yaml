@@ -1,0 +1,22 @@
+type: custom:maestro-card
+entity: media_player.wohnzimmer
+name: Wohnzimmer
+music_assistant:
+  enabled: true
+  auto_favorites: true
+  prefer_ma_artwork: true
+  show_provider: true
+  queue_mode: replace
+presets:
+  source: music_assistant_favorites
+  columns: 3
+  logo_shape: rounded
+layout:
+  height: 500
+  columns: 250px 1fr 238px
+  padding: 28
+  gap: 24
+style:
+  theme: graphite
+  accent: "#ffc108"
+  active: "#00a188"

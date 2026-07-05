@@ -1,0 +1,39 @@
+type: custom:maestro-card
+entity: media_player.wohnzimmer
+name: Radio
+music_assistant:
+  enabled: true
+  queue_mode: replace
+presets:
+  source: manual
+  columns: 3
+  items:
+    - name: SRF 3
+      subtitle: Radio
+      logo: /local/radio/srf3.png
+      media_id: radio://srf3
+      media_type: radio
+    - name: Swiss Pop
+      subtitle: Radio
+      logo: /local/radio/swiss-pop.png
+      media_id: radio://swiss-pop
+      media_type: radio
+    - name: Chill
+      subtitle: Playlist
+      icon: mdi:playlist-music
+      media_id: playlist://chill
+      media_type: playlist
+now_playing:
+  show_cover: true
+  show_progress: true
+  show_quality: true
+controls:
+  labels: false
+  order:
+    - power
+    - previous
+    - play_pause
+    - next
+    - volume_down
+    - volume_up
+    - mute
