@@ -9,13 +9,14 @@ music_assistant:
   queue_mode: replace
 presets:
   source: music_assistant_favorites
-  columns: 3
+  columns: 2
   logo_shape: rounded
 layout:
   height: 500
-  columns: 250px 1fr 238px
-  padding: 28
-  gap: 24
+  columns: minmax(150px, 190px) minmax(230px, 1fr) minmax(150px, 190px)
+  padding: 22
+  gap: 18
+  compact_breakpoint: 980
 style:
   theme: graphite
   accent: "#ffc108"

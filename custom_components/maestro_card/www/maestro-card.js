@@ -26,7 +26,7 @@
     },
     presets: {
       source: "manual",
-      columns: 3,
+      columns: 2,
       show_subtitle: true,
       show_state: true,
       logo_shape: "rounded",
@@ -60,7 +60,7 @@
     now_playing: {
       show_cover: true,
       cover_shape: "rounded",
-      cover_size: 220,
+      cover_size: 176,
       cover_spin: false,
       cover_pulse: true,
       blur_background: true,
@@ -85,14 +85,14 @@
     },
     layout: {
       height: 500,
-      min_height: 380,
+      min_height: 360,
       max_width: "100%",
-      preset_width: 238,
-      gap: 24,
-      padding: 28,
-      columns: "250px 1fr 238px",
+      preset_width: 190,
+      gap: 18,
+      padding: 22,
+      columns: "minmax(150px, 190px) minmax(230px, 1fr) minmax(150px, 190px)",
       controls_position: "bottom",
-      compact_breakpoint: 720,
+      compact_breakpoint: 980,
       mobile_hide_cover: false,
       mobile_presets: "scroll",
     },
@@ -131,7 +131,7 @@
 
   const CONTROL_META = {
     power: ["mdi:power", "Power"],
-    previous: ["mdi:skip-previous", "Zurueck"],
+    previous: ["mdi:skip-previous", "Zurück"],
     play_pause: ["mdi:play-pause", "Play"],
     next: ["mdi:skip-next", "Weiter"],
     stop: ["mdi:stop", "Stop"],
@@ -304,6 +304,7 @@
       return `
         :host {
           display: block;
+          container-type: inline-size;
           --mc-background: ${style.background};
           --mc-accent: ${style.accent};
           --mc-active: ${style.active};
@@ -323,7 +324,7 @@
         ha-card {
           overflow: hidden;
           min-height: ${Number(layout.min_height)}px;
-          height: ${Number(layout.height)}px;
+          height: min(${Number(layout.height)}px, 78vh);
           max-width: ${esc(layout.max_width)};
           border-radius: var(--mc-radius);
           border: 1px solid var(--mc-border);
@@ -351,7 +352,7 @@
           gap: var(--mc-gap);
           padding: var(--mc-padding);
         }
-        .cover-pane, .now, .presets { min-width: 0; }
+        .cover-pane, .now, .presets { min-width: 0; overflow: hidden; }
         .cover-pane {
           display: flex;
           flex-direction: column;
@@ -362,6 +363,7 @@
         }
         .cover {
           width: min(var(--mc-cover-size), 100%);
+          max-height: min(var(--mc-cover-size), 26vh);
           aspect-ratio: 1;
           object-fit: cover;
           border-radius: ${cfg.now_playing.cover_shape === "circle" ? "50%" : cfg.now_playing.cover_shape === "square" ? "4px" : "22px"};
@@ -392,7 +394,7 @@
           padding: 5px 9px;
           background: rgba(255,255,255,.05);
         }
-        .now { display: flex; flex-direction: column; justify-content: center; gap: 10px; }
+        .now { display: flex; flex-direction: column; justify-content: center; gap: 9px; overflow: hidden; }
         .topbar { display: flex; justify-content: flex-end; gap: 8px; min-height: 36px; }
         h2 {
           margin: 0;
@@ -440,9 +442,11 @@
         .progress meta, .volume-meta {
           display: flex;
           justify-content: space-between;
+          gap: 10px;
           font-size: ${Number(typo.meta_size)}px;
           color: var(--mc-muted);
         }
+        .volume-meta span { white-space: nowrap; }
         input[type="range"] {
           width: 100%;
           accent-color: var(--mc-accent);
@@ -497,15 +501,15 @@
         .search-results, .queue-list {
           display: grid;
           gap: 6px;
-          max-height: 136px;
+          max-height: 112px;
           overflow: auto;
         }
         .result, .queue-item {
           display: grid;
-          grid-template-columns: 28px 1fr auto;
+          grid-template-columns: 24px minmax(0, 1fr) auto;
           align-items: center;
           gap: 8px;
-          min-height: 34px;
+          min-height: 32px;
           color: var(--mc-muted);
           border: 1px solid var(--mc-border);
           border-radius: 12px;
@@ -513,6 +517,8 @@
           padding: 5px 8px;
           text-align: left;
         }
+        .result ha-icon, .queue-item ha-icon { --mdc-icon-size: 20px; }
+        .queue-item button ha-icon { --mdc-icon-size: 18px; }
         .queue-title, .result-title { color: var(--mc-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         .queue-subtitle, .result-subtitle { font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         .presets { display: flex; flex-direction: column; min-width: 0; }
@@ -528,12 +534,12 @@
         .preset-grid {
           display: grid;
           grid-template-columns: repeat(${Number(cfg.presets.columns)}, minmax(0, 1fr));
-          gap: 10px;
+          gap: 8px;
           overflow: auto;
           padding-right: 2px;
         }
         .preset {
-          min-height: 98px;
+          min-height: 86px;
           display: grid;
           grid-template-rows: 1fr auto auto;
           justify-items: center;
@@ -542,7 +548,7 @@
           border: 1px solid var(--mc-border);
           background: rgba(255,255,255,.06);
           color: var(--mc-text);
-          padding: 10px 8px;
+          padding: 9px 7px;
           text-align: center;
           overflow: hidden;
         }
@@ -553,7 +559,7 @@
         .preset-logo {
           width: ${Number(cfg.presets.logo_size)}px;
           max-width: 100%;
-          height: 42px;
+          height: 36px;
           object-fit: contain;
           border-radius: ${cfg.presets.logo_shape === "circle" ? "50%" : cfg.presets.logo_shape === "square" ? "4px" : "10px"};
         }
@@ -585,6 +591,26 @@
           color: #fff;
           z-index: 2;
           font-size: 11px;
+        }
+        @container (max-width: 940px) {
+          ha-card { height: auto; min-height: ${Number(layout.min_height)}px; }
+          .shell {
+            grid-template-columns: minmax(120px, 170px) minmax(210px, 1fr);
+            grid-template-areas:
+              "cover now"
+              "presets presets";
+            align-content: start;
+          }
+          .cover-pane { grid-area: cover; justify-content: start; }
+          .now { grid-area: now; justify-content: start; }
+          .presets { grid-area: presets; min-height: 0; }
+          .cover { width: min(150px, 100%); max-height: 150px; }
+          .preset-grid {
+            grid-template-columns: repeat(auto-fit, minmax(112px, 1fr));
+            max-height: 124px;
+          }
+          .preset { min-height: 78px; }
+          h2 { font-size: min(${Number(typo.title_size)}px, 28px); white-space: normal; }
         }
         @media (max-width: ${Number(layout.compact_breakpoint)}px) {
           ha-card { height: auto; min-height: ${Number(layout.min_height)}px; }
@@ -682,8 +708,8 @@
 
     renderVolume(volume, muted) {
       return `<div class="volume-wrap">
-        <input data-volume type="range" min="0" max="${Math.round((this._config.player.max_volume || 1) * 100)}" value="${Math.round(volume * 100)}" title="Lautstaerke">
-        <div class="volume-meta"><span>${muted ? "Stumm" : "Lautstaerke"}</span><span>${pct(volume)}</span></div>
+        <input data-volume type="range" min="0" max="${Math.round((this._config.player.max_volume || 1) * 100)}" value="${Math.round(volume * 100)}" title="Lautstärke">
+        <div class="volume-meta"><span>${muted ? "Stumm" : "Lautstärke"}</span><span>${pct(volume)}</span></div>
       </div>`;
     }
 
@@ -918,16 +944,16 @@
           this.toggle("music_assistant.enabled", "Music Assistant Optimierung"),
           this.toggle("music_assistant.auto_favorites", "Favoriten automatisch nutzen"),
           this.select("music_assistant.queue_mode", "Queue Modus", ["replace", "play", "next", "add"]),
-          this.number("player.volume_step", "Lautstaerke-Schritt", 0.01, 0.2, 0.01),
-          this.number("player.max_volume", "Maximale Lautstaerke", 0.1, 1, 0.01),
-          this.number("player.start_volume", "Startlautstaerke pro Preset", 0, 1, 0.01),
+          this.number("player.volume_step", "Lautstärke-Schritt", 0.01, 0.2, 0.01),
+          this.number("player.max_volume", "Maximale Lautstärke", 0.1, 1, 0.01),
+          this.number("player.start_volume", "Startlautstärke pro Preset", 0, 1, 0.01),
           this.toggle("player.allow_grouping", "Gruppieren erlauben"),
           this.toggle("player.show_sync_state", "Sync Status anzeigen"),
         ],
         favorites: [
           this.select("presets.source", "Preset Quelle", ["manual", "music_assistant_favorites"]),
           this.number("presets.columns", "Preset Spalten", 1, 6, 1),
-          this.number("presets.logo_size", "Logo Groesse", 32, 140, 1),
+          this.number("presets.logo_size", "Logo Größe", 32, 140, 1),
           this.select("presets.logo_shape", "Logo Form", ["rounded", "square", "circle"]),
           this.toggle("presets.show_subtitle", "Untertitel anzeigen"),
           this.toggle("presets.active_highlight", "Aktiven Sender hervorheben"),
@@ -935,30 +961,30 @@
         ],
         playback: [
           this.toggle("now_playing.show_cover", "Cover anzeigen"),
-          this.number("now_playing.cover_size", "Cover Groesse", 80, 360, 1),
+          this.number("now_playing.cover_size", "Cover Größe", 80, 360, 1),
           this.select("now_playing.cover_shape", "Cover Form", ["rounded", "square", "circle"]),
           this.toggle("now_playing.cover_pulse", "Cover Puls bei Wiedergabe"),
           this.toggle("now_playing.cover_spin", "Cover rotieren"),
           this.toggle("now_playing.blur_background", "Artwork Hintergrund"),
           this.text("now_playing.fallback_image", "Fallback Bild"),
           this.toggle("now_playing.show_title", "Titel anzeigen"),
-          this.toggle("now_playing.show_artist", "Kuenstler anzeigen"),
+          this.toggle("now_playing.show_artist", "Künstler anzeigen"),
           this.toggle("now_playing.show_album", "Album anzeigen"),
           this.toggle("now_playing.show_progress", "Fortschritt anzeigen"),
-          this.toggle("now_playing.show_quality", "Qualitaet anzeigen"),
-          this.toggle("volume.show_slider", "Lautstaerke Slider"),
+          this.toggle("now_playing.show_quality", "Qualität anzeigen"),
+          this.toggle("volume.show_slider", "Lautstärke Slider"),
           this.toggle("volume.show_percent", "Prozent anzeigen"),
         ],
         queue: [
           this.toggle("queue.show", "Queue anzeigen"),
-          this.number("queue.limit", "Queue Eintraege", 1, 12, 1),
+          this.number("queue.limit", "Queue Einträge", 1, 12, 1),
           this.toggle("queue.actions", "Queue Aktionen anzeigen"),
-          this.toggle("controls.show_previous", "Zurueck Button"),
+          this.toggle("controls.show_previous", "Zurück Button"),
           this.toggle("controls.show_play_pause", "Play/Pause Button"),
           this.toggle("controls.show_next", "Weiter Button"),
           this.toggle("controls.show_stop", "Stop Button"),
           this.toggle("controls.show_mute", "Mute Button"),
-          this.toggle("controls.show_volume_buttons", "Lautstaerke Buttons"),
+          this.toggle("controls.show_volume_buttons", "Lautstärke Buttons"),
           this.toggle("controls.show_shuffle", "Shuffle Button"),
           this.toggle("controls.show_repeat", "Repeat Button"),
           this.toggle("controls.labels", "Button Labels"),
@@ -969,8 +995,8 @@
           this.text("search.types", "Suchtypen, kommagetrennt"),
         ],
         layout: [
-          this.number("layout.height", "Kartenhoehe", 260, 900, 1),
-          this.number("layout.min_height", "Mindesthoehe", 180, 700, 1),
+          this.number("layout.height", "Kartenhöhe", 260, 900, 1),
+          this.number("layout.min_height", "Mindesthöhe", 180, 700, 1),
           this.text("layout.max_width", "Max Breite"),
           this.text("layout.columns", "Desktop Spalten"),
           this.number("layout.preset_width", "Preset Breite", 120, 420, 1),
@@ -985,17 +1011,17 @@
           this.color("style.accent", "Akzentfarbe"),
           this.color("style.active", "Aktivfarbe"),
           this.color("style.text", "Textfarbe"),
-          this.color("style.muted", "Sekundaertext"),
+          this.color("style.muted", "Sekundärtext"),
           this.text("style.background", "Hintergrund"),
           this.text("style.border", "Rahmen"),
           this.number("style.radius", "Kartenradius", 0, 40, 1),
           this.number("style.button_radius", "Buttonradius", 0, 30, 1),
           this.number("style.shadow", "Schatten", 0, 1, 0.01),
           this.text("style.typography.font_family", "Schriftfamilie"),
-          this.number("style.typography.title_size", "Titelgroesse", 18, 72, 1),
-          this.number("style.typography.artist_size", "Kuenstlergroesse", 10, 32, 1),
-          this.number("style.typography.meta_size", "Metagroesse", 8, 20, 1),
-          this.number("style.typography.preset_name_size", "Preset Textgroesse", 8, 20, 1),
+          this.number("style.typography.title_size", "Titelgröße", 18, 72, 1),
+          this.number("style.typography.artist_size", "Künstlergröße", 10, 32, 1),
+          this.number("style.typography.meta_size", "Metagröße", 8, 20, 1),
+          this.number("style.typography.preset_name_size", "Preset Textgröße", 8, 20, 1),
         ],
         actions: [
           this.text("actions.tap_action.action", "Tap Action"),
@@ -1070,7 +1096,7 @@
     }
     entityPicker(path, label) {
       const entities = Object.keys(this._hass?.states || {}).filter((id) => id.startsWith("media_player.")).sort();
-      return `<label>${label}<select data-path="${esc(path)}"><option value="">Bitte waehlen</option>${entities.map((id) => `<option value="${esc(id)}" ${this.get(path) === id ? "selected" : ""}>${esc(id)}</option>`).join("")}</select></label>`;
+      return `<label>${label}<select data-path="${esc(path)}"><option value="">Bitte wählen</option>${entities.map((id) => `<option value="${esc(id)}" ${this.get(path) === id ? "selected" : ""}>${esc(id)}</option>`).join("")}</select></label>`;
     }
 
     renderPresetEditor(items) {
@@ -1082,7 +1108,7 @@
           <button data-preset-action="up" data-index="${index}" title="Hoch">↑</button>
           <button data-preset-action="remove" data-index="${index}" title="Entfernen">×</button>
         </div>`).join("")}
-        <button class="add" data-preset-action="add" data-index="-1">Preset hinzufuegen</button>
+        <button class="add" data-preset-action="add" data-index="-1">Preset hinzufügen</button>
       </div>`;
     }
 

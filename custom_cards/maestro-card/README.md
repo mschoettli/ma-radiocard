@@ -10,7 +10,7 @@ Maestro Card ist eine Music-Assistant-optimierte Lovelace Custom Card fuer Home 
 - Manuelle Presets mit Logo, Icon, Media-ID, Media-Type oder eigenem Service-Call
 - Now-Playing mit Cover, Titel, Kuenstler, Album, Fortschritt, Qualitaet und Provider
 - Controls fuer Power, Play/Pause, Zurueck, Weiter, Stop, Mute, Lauter/Leiser, Shuffle und Repeat
-- Responsive Layouts fuer Desktop, Tablet, Wanddisplay und Handy
+- Responsive Layouts fuer Desktop, Tablet, Wanddisplay, Handy und die Home-Assistant-Editor-Vorschau
 - Optionale Companion-Integration fuer Profil-Speicher, Resource-Registrierung, Favoriten- und Such-Endpunkte
 
 ## Installation als einfache Custom Card
@@ -120,4 +120,3 @@ Der visuelle Editor wird im Home-Assistant-Dashboard-Editor automatisch angezeig
 - `custom_components/maestro_card/www/maestro-card.js`: gleiche Karte fuer die Integration
 - `custom_components/maestro_card`: optionale Companion-Integration
 - `custom_cards/maestro-card/examples`: Beispielkonfigurationen
-

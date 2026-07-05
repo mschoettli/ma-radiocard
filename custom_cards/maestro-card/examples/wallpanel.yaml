@@ -13,11 +13,11 @@ presets:
 layout:
   height: 620
   min_height: 420
-  columns: 280px 1fr 260px
+  columns: minmax(220px, 280px) minmax(300px, 1fr) minmax(210px, 260px)
   preset_width: 260
   padding: 34
   gap: 28
-  compact_breakpoint: 780
+  compact_breakpoint: 980
   mobile_presets: scroll
 now_playing:
   cover_size: 260
