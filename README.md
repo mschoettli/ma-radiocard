@@ -2,7 +2,7 @@
 
 Music-Assistant-optimierte Lovelace Custom Card fuer Home Assistant.
 
-Die Karte bietet einen visuellen Editor mit vielen Anpassungen fuer Player, Favoriten, Wiedergabe, Queue, Suche, Layout, Design, Aktionen und Experten-CSS. Sie kann direkt als Lovelace Resource genutzt werden oder optional mit der Companion-Integration unter `custom_components/maestro_card`.
+Die Karte bietet einen kompakten visuellen Editor mit Anpassungen fuer Player, Favoriten, Wiedergabe, Queue, Suche, Layout, Design, Aktionen und Experten-CSS. Sie kann direkt als Lovelace Resource genutzt werden oder optional mit der Companion-Integration unter `custom_components/maestro_card`.
 
 ## Schnellstart
 
@@ -20,7 +20,7 @@ type: module
 type: custom:maestro-card
 entity: media_player.wohnzimmer
 presets:
-  source: music_assistant_favorites
+  source: source_list
 ```
 
 ## Optional: Companion Integration

@@ -6,9 +6,9 @@ music_assistant:
   auto_favorites: true
   prefer_ma_artwork: true
   show_provider: true
-  queue_mode: replace
+  queue_mode: none
 presets:
-  source: music_assistant_favorites
+  source: source_list
   columns: 2
   logo_shape: rounded
 layout:

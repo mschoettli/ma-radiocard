@@ -5,9 +5,9 @@ mode: wallpanel
 music_assistant:
   enabled: true
   auto_favorites: true
-  queue_mode: replace
+  queue_mode: none
 presets:
-  source: music_assistant_favorites
+  source: source_list
   columns: 2
   show_subtitle: true
 layout:

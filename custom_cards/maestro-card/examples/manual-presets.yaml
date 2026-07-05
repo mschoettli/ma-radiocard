@@ -3,7 +3,7 @@ entity: media_player.wohnzimmer
 name: Radio
 music_assistant:
   enabled: true
-  queue_mode: replace
+  queue_mode: none
 presets:
   source: manual
   columns: 3
@@ -11,12 +11,14 @@ presets:
     - name: SRF 3
       subtitle: Radio
       logo: /local/radio/srf3.png
-      media_id: radio://srf3
+      source: SRF 3
+      media_id: ""
       media_type: radio
     - name: Swiss Pop
       subtitle: Radio
       logo: /local/radio/swiss-pop.png
-      media_id: radio://swiss-pop
+      source: Radio Swiss Pop
+      media_id: ""
       media_type: radio
     - name: Chill
       subtitle: Playlist

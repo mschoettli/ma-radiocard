@@ -11,7 +11,7 @@
       auto_favorites: true,
       prefer_ma_artwork: true,
       show_provider: true,
-      queue_mode: "replace",
+      queue_mode: "none",
       favorite_types: ["radio", "playlist", "album", "track"],
     },
     player: {
@@ -25,7 +25,7 @@
       join_targets: [],
     },
     presets: {
-      source: "manual",
+      source: "source_list",
       columns: 2,
       show_subtitle: true,
       show_state: true,
@@ -33,9 +33,9 @@
       logo_size: 70,
       active_highlight: true,
       items: [
-        { name: "Radio", subtitle: "Music Assistant", icon: "mdi:radio", media_id: "", media_type: "radio" },
-        { name: "Playlist", subtitle: "Favorites", icon: "mdi:playlist-music", media_id: "", media_type: "playlist" },
-        { name: "Album", subtitle: "Library", icon: "mdi:album", media_id: "", media_type: "album" },
+        { name: "Radio", subtitle: "Music Assistant", icon: "mdi:radio", source: "", media_id: "", media_type: "radio" },
+        { name: "Playlist", subtitle: "Music Assistant", icon: "mdi:playlist-music", source: "", media_id: "", media_type: "playlist" },
+        { name: "Album", subtitle: "Music Assistant", icon: "mdi:album", source: "", media_id: "", media_type: "album" },
       ],
     },
     controls: {
@@ -46,8 +46,8 @@
       show_stop: false,
       show_mute: true,
       show_volume_buttons: true,
-      show_shuffle: true,
-      show_repeat: true,
+      show_shuffle: false,
+      show_repeat: false,
       labels: false,
       order: ["power", "previous", "play_pause", "next", "volume_down", "volume_up", "mute", "shuffle", "repeat"],
     },
@@ -74,12 +74,12 @@
       marquee: true,
     },
     queue: {
-      show: true,
+      show: false,
       limit: 4,
       actions: true,
     },
     search: {
-      enabled: true,
+      enabled: false,
       types: ["radio", "playlist", "album", "artist", "track"],
       placeholder: "Musik suchen",
     },
@@ -746,6 +746,19 @@
 
     presets(st) {
       const manual = this._config.presets.items || [];
+      if (this._config.presets.source === "source_list") {
+        const sources = st?.attributes?.source_list;
+        if (Array.isArray(sources) && sources.length) {
+          return sources.map((source) => ({
+            name: source,
+            subtitle: "Quelle",
+            source,
+            media_type: "source",
+            icon: this.iconForType(source),
+          }));
+        }
+        return manual;
+      }
       if (this._config.presets.source !== "music_assistant_favorites") return manual;
       const attrs = st?.attributes || {};
       const candidates = [attrs.mass_favorites, attrs.favorites, attrs.media_library_favorites, attrs.radio_favorites].find(Array.isArray) || [];
@@ -753,6 +766,7 @@
         name: item.name || item.title || item.media_title || "Favorite",
         subtitle: item.artist || item.provider || item.media_type || "",
         logo: item.image || item.thumbnail || item.logo || "",
+        source: item.source || "",
         media_id: item.media_id || item.uri || item.item_id || item.id || "",
         media_type: item.media_type || item.type || "music",
         icon: this.iconForType(item.media_type || item.type),
@@ -815,7 +829,7 @@
       const map = {
         power: () => this.callService("media_player", st?.state === "off" ? "turn_on" : "turn_off"),
         previous: () => this.callService("media_player", "media_previous_track"),
-        play_pause: () => this.callService("media_player", st?.state === "playing" ? "media_pause" : "media_play"),
+        play_pause: () => this.callService("media_player", "media_play_pause"),
         next: () => this.callService("media_player", "media_next_track"),
         stop: () => this.callService("media_player", "media_stop"),
         volume_down: () => this.setVolume(volume - step),
@@ -840,14 +854,19 @@
         const [domain, service] = String(preset.service).split(".");
         if (domain && service) return this._hass.callService(domain, service, preset.service_data || {});
       }
-      const media_content_id = preset.media_id || preset.source || preset.name;
+      const source = preset.source || (!preset.media_id && this.isKnownSource(preset.name) ? preset.name : "");
+      if (source) {
+        await this.callService("media_player", "select_source", { source });
+        return;
+      }
+      const media_content_id = preset.media_id || "";
       const media_content_type = preset.media_type || "music";
       if (!media_content_id) return;
-      await this.callService("media_player", "play_media", {
-        media_content_id,
-        media_content_type,
-        enqueue: this._config.music_assistant.queue_mode,
-      });
+      const data = { media_content_id, media_content_type };
+      if (this._config.music_assistant.queue_mode && this._config.music_assistant.queue_mode !== "none") {
+        data.enqueue = this._config.music_assistant.queue_mode;
+      }
+      await this.callService("media_player", "play_media", data);
     }
 
     async search(query) {
@@ -882,6 +901,10 @@
       } catch (_err) {
         this.render();
       }
+    }
+
+    isKnownSource(source) {
+      return Array.isArray(this.stateObj?.attributes?.source_list) && this.stateObj.attributes.source_list.includes(source);
     }
   }
 
@@ -918,14 +941,18 @@
       this.shadowRoot.innerHTML = `
         <style>${this.editorStyles()}</style>
         <div class="editor">
-          <nav>${tabs.map(([id, label]) => `<button class="${this._tab === id ? "active" : ""}" data-tab="${id}">${label}</button>`).join("")}</nav>
+          <label class="tab-picker">Bereich
+            <select data-editor-tab>
+              ${tabs.map(([id, label]) => `<option value="${id}" ${this._tab === id ? "selected" : ""}>${label}</option>`).join("")}
+            </select>
+          </label>
           <section>${this.renderTab()}</section>
         </div>
       `;
-      this.shadowRoot.querySelectorAll("[data-tab]").forEach((button) => button.addEventListener("click", () => {
-        this._tab = button.dataset.tab;
+      this.shadowRoot.querySelector("[data-editor-tab]")?.addEventListener("change", (ev) => {
+        this._tab = ev.target.value;
         this.render();
-      }));
+      });
       this.shadowRoot.querySelectorAll("[data-path]").forEach((input) => {
         input.addEventListener(input.type === "checkbox" ? "change" : "input", () => this.updateFromInput(input));
       });
@@ -941,53 +968,61 @@
           this.entityPicker("entity", "Media Player Entity"),
           this.text("name", "Kartenname"),
           this.select("mode", "Modus", ["wallpanel", "radio", "album", "queue", "mini", "multiroom"]),
-          this.toggle("music_assistant.enabled", "Music Assistant Optimierung"),
-          this.toggle("music_assistant.auto_favorites", "Favoriten automatisch nutzen"),
-          this.select("music_assistant.queue_mode", "Queue Modus", ["replace", "play", "next", "add"]),
-          this.number("player.volume_step", "Lautstärke-Schritt", 0.01, 0.2, 0.01),
-          this.number("player.max_volume", "Maximale Lautstärke", 0.1, 1, 0.01),
-          this.number("player.start_volume", "Startlautstärke pro Preset", 0, 1, 0.01),
-          this.toggle("player.allow_grouping", "Gruppieren erlauben"),
-          this.toggle("player.show_sync_state", "Sync Status anzeigen"),
+          this.details("Music Assistant & Player", [
+            this.toggle("music_assistant.enabled", "Music Assistant Optimierung"),
+            this.toggle("music_assistant.auto_favorites", "Favoriten automatisch nutzen"),
+            this.select("music_assistant.queue_mode", "Queue Modus", ["none", "replace", "play", "next", "add"]),
+            this.number("player.volume_step", "Lautstärke-Schritt", 0.01, 0.2, 0.01),
+            this.number("player.max_volume", "Maximale Lautstärke", 0.1, 1, 0.01),
+            this.number("player.start_volume", "Startlautstärke pro Preset", 0, 1, 0.01),
+            this.toggle("player.allow_grouping", "Gruppieren erlauben"),
+            this.toggle("player.show_sync_state", "Sync Status anzeigen"),
+          ]),
         ],
         favorites: [
-          this.select("presets.source", "Preset Quelle", ["manual", "music_assistant_favorites"]),
-          this.number("presets.columns", "Preset Spalten", 1, 6, 1),
-          this.number("presets.logo_size", "Logo Größe", 32, 140, 1),
-          this.select("presets.logo_shape", "Logo Form", ["rounded", "square", "circle"]),
-          this.toggle("presets.show_subtitle", "Untertitel anzeigen"),
-          this.toggle("presets.active_highlight", "Aktiven Sender hervorheben"),
+          this.select("presets.source", "Preset Quelle", ["source_list", "manual", "music_assistant_favorites"]),
           this.renderPresetEditor(c.presets.items || []),
+          this.details("Darstellung", [
+            this.number("presets.columns", "Preset Spalten", 1, 6, 1),
+            this.number("presets.logo_size", "Logo Größe", 32, 140, 1),
+            this.select("presets.logo_shape", "Logo Form", ["rounded", "square", "circle"]),
+            this.toggle("presets.show_subtitle", "Untertitel anzeigen"),
+            this.toggle("presets.active_highlight", "Aktiven Sender hervorheben"),
+          ]),
         ],
         playback: [
           this.toggle("now_playing.show_cover", "Cover anzeigen"),
-          this.number("now_playing.cover_size", "Cover Größe", 80, 360, 1),
-          this.select("now_playing.cover_shape", "Cover Form", ["rounded", "square", "circle"]),
-          this.toggle("now_playing.cover_pulse", "Cover Puls bei Wiedergabe"),
-          this.toggle("now_playing.cover_spin", "Cover rotieren"),
-          this.toggle("now_playing.blur_background", "Artwork Hintergrund"),
-          this.text("now_playing.fallback_image", "Fallback Bild"),
           this.toggle("now_playing.show_title", "Titel anzeigen"),
           this.toggle("now_playing.show_artist", "Künstler anzeigen"),
           this.toggle("now_playing.show_album", "Album anzeigen"),
           this.toggle("now_playing.show_progress", "Fortschritt anzeigen"),
-          this.toggle("now_playing.show_quality", "Qualität anzeigen"),
           this.toggle("volume.show_slider", "Lautstärke Slider"),
-          this.toggle("volume.show_percent", "Prozent anzeigen"),
+          this.details("Cover & Details", [
+            this.number("now_playing.cover_size", "Cover Größe", 80, 360, 1),
+            this.select("now_playing.cover_shape", "Cover Form", ["rounded", "square", "circle"]),
+            this.toggle("now_playing.cover_pulse", "Cover Puls bei Wiedergabe"),
+            this.toggle("now_playing.cover_spin", "Cover rotieren"),
+            this.toggle("now_playing.blur_background", "Artwork Hintergrund"),
+            this.text("now_playing.fallback_image", "Fallback Bild"),
+            this.toggle("now_playing.show_quality", "Qualität anzeigen"),
+            this.toggle("volume.show_percent", "Prozent anzeigen"),
+          ]),
         ],
         queue: [
-          this.toggle("queue.show", "Queue anzeigen"),
-          this.number("queue.limit", "Queue Einträge", 1, 12, 1),
-          this.toggle("queue.actions", "Queue Aktionen anzeigen"),
           this.toggle("controls.show_previous", "Zurück Button"),
           this.toggle("controls.show_play_pause", "Play/Pause Button"),
           this.toggle("controls.show_next", "Weiter Button"),
-          this.toggle("controls.show_stop", "Stop Button"),
           this.toggle("controls.show_mute", "Mute Button"),
           this.toggle("controls.show_volume_buttons", "Lautstärke Buttons"),
-          this.toggle("controls.show_shuffle", "Shuffle Button"),
-          this.toggle("controls.show_repeat", "Repeat Button"),
-          this.toggle("controls.labels", "Button Labels"),
+          this.details("Weitere Buttons & Queue", [
+            this.toggle("controls.show_stop", "Stop Button"),
+            this.toggle("controls.show_shuffle", "Shuffle Button"),
+            this.toggle("controls.show_repeat", "Repeat Button"),
+            this.toggle("controls.labels", "Button Labels"),
+            this.toggle("queue.show", "Queue anzeigen"),
+            this.number("queue.limit", "Queue Einträge", 1, 12, 1),
+            this.toggle("queue.actions", "Queue Aktionen anzeigen"),
+          ]),
         ],
         search: [
           this.toggle("search.enabled", "Suche aktivieren"),
@@ -996,32 +1031,36 @@
         ],
         layout: [
           this.number("layout.height", "Kartenhöhe", 260, 900, 1),
-          this.number("layout.min_height", "Mindesthöhe", 180, 700, 1),
-          this.text("layout.max_width", "Max Breite"),
-          this.text("layout.columns", "Desktop Spalten"),
-          this.number("layout.preset_width", "Preset Breite", 120, 420, 1),
           this.number("layout.gap", "Abstand", 0, 60, 1),
           this.number("layout.padding", "Innenabstand", 0, 60, 1),
-          this.number("layout.compact_breakpoint", "Mobile Breakpoint", 360, 1200, 1),
-          this.toggle("layout.mobile_hide_cover", "Cover mobil ausblenden"),
-          this.select("layout.mobile_presets", "Mobile Presets", ["scroll", "grid"]),
+          this.details("Erweitertes Layout", [
+            this.number("layout.min_height", "Mindesthöhe", 180, 700, 1),
+            this.text("layout.max_width", "Max Breite"),
+            this.text("layout.columns", "Desktop Spalten"),
+            this.number("layout.preset_width", "Preset Breite", 120, 420, 1),
+            this.number("layout.compact_breakpoint", "Mobile Breakpoint", 360, 1200, 1),
+            this.toggle("layout.mobile_hide_cover", "Cover mobil ausblenden"),
+            this.select("layout.mobile_presets", "Mobile Presets", ["scroll", "grid"]),
+          ]),
         ],
         design: [
           this.select("style.theme", "Theme", Object.keys(THEMES)),
           this.color("style.accent", "Akzentfarbe"),
           this.color("style.active", "Aktivfarbe"),
-          this.color("style.text", "Textfarbe"),
-          this.color("style.muted", "Sekundärtext"),
-          this.text("style.background", "Hintergrund"),
-          this.text("style.border", "Rahmen"),
           this.number("style.radius", "Kartenradius", 0, 40, 1),
-          this.number("style.button_radius", "Buttonradius", 0, 30, 1),
-          this.number("style.shadow", "Schatten", 0, 1, 0.01),
-          this.text("style.typography.font_family", "Schriftfamilie"),
-          this.number("style.typography.title_size", "Titelgröße", 18, 72, 1),
-          this.number("style.typography.artist_size", "Künstlergröße", 10, 32, 1),
-          this.number("style.typography.meta_size", "Metagröße", 8, 20, 1),
-          this.number("style.typography.preset_name_size", "Preset Textgröße", 8, 20, 1),
+          this.details("Farben & Schrift", [
+            this.color("style.text", "Textfarbe"),
+            this.color("style.muted", "Sekundärtext"),
+            this.text("style.background", "Hintergrund"),
+            this.text("style.border", "Rahmen"),
+            this.number("style.button_radius", "Buttonradius", 0, 30, 1),
+            this.number("style.shadow", "Schatten", 0, 1, 0.01),
+            this.text("style.typography.font_family", "Schriftfamilie"),
+            this.number("style.typography.title_size", "Titelgröße", 18, 72, 1),
+            this.number("style.typography.artist_size", "Künstlergröße", 10, 32, 1),
+            this.number("style.typography.meta_size", "Metagröße", 8, 20, 1),
+            this.number("style.typography.preset_name_size", "Preset Textgröße", 8, 20, 1),
+          ]),
         ],
         actions: [
           this.text("actions.tap_action.action", "Tap Action"),
@@ -1040,37 +1079,35 @@
 
     editorStyles() {
       return `
-        .editor { display: grid; gap: 14px; color: var(--primary-text-color); }
-        nav { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; }
-        nav button {
-          border: 1px solid var(--divider-color);
-          border-radius: 999px;
-          background: var(--secondary-background-color);
-          color: var(--primary-text-color);
-          padding: 8px 12px;
-          cursor: pointer;
-          white-space: nowrap;
-        }
-        nav button.active { background: var(--primary-color); color: var(--text-primary-color); border-color: var(--primary-color); }
-        section { display: grid; gap: 12px; }
-        label { display: grid; gap: 6px; font-size: 13px; color: var(--secondary-text-color); }
+        .editor { display: grid; gap: 10px; color: var(--primary-text-color); }
+        section { display: grid; gap: 8px; }
+        label { display: grid; gap: 4px; font-size: 12px; color: var(--secondary-text-color); }
         input, select, textarea {
           box-sizing: border-box;
           width: 100%;
-          min-height: 38px;
+          min-height: 32px;
           border: 1px solid var(--divider-color);
           border-radius: 8px;
-          padding: 8px 10px;
+          padding: 5px 9px;
           background: var(--card-background-color);
           color: var(--primary-text-color);
         }
-        textarea { min-height: 120px; font-family: monospace; }
+        textarea { min-height: 90px; font-family: monospace; }
         .toggle { grid-template-columns: auto 1fr; align-items: center; }
         .toggle input { width: auto; min-height: auto; }
-        .preset-editor { display: grid; gap: 10px; }
-        .preset-row { display: grid; grid-template-columns: 1fr 1fr 1fr auto auto; gap: 8px; align-items: end; }
+        details {
+          border: 1px solid var(--divider-color);
+          border-radius: 8px;
+          padding: 8px;
+          background: var(--secondary-background-color);
+        }
+        summary { cursor: pointer; font-size: 13px; font-weight: 600; }
+        .details-body { display: grid; gap: 8px; margin-top: 8px; }
+        .preset-editor { display: grid; gap: 8px; }
+        .preset-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; align-items: end; border: 1px solid var(--divider-color); border-radius: 8px; padding: 8px; }
+        .preset-row button { min-width: 36px; }
         .preset-row button, .add {
-          min-height: 38px;
+          min-height: 32px;
           border: 1px solid var(--divider-color);
           border-radius: 8px;
           background: var(--secondary-background-color);
@@ -1090,6 +1127,7 @@
     number(path, label, min, max, step) { return this.field(path, label, "number", `min="${min}" max="${max}" step="${step}"`); }
     textarea(path, label) { return `<label>${label}<textarea data-path="${esc(path)}">${esc(this.get(path) ?? "")}</textarea></label>`; }
     toggle(path, label) { return `<label class="toggle"><input data-path="${esc(path)}" type="checkbox" ${this.get(path) ? "checked" : ""}>${label}</label>`; }
+    details(label, fields) { return `<details><summary>${esc(label)}</summary><div class="details-body">${fields.join("")}</div></details>`; }
     select(path, label, options) {
       const value = this.get(path);
       return `<label>${label}<select data-path="${esc(path)}">${options.map((opt) => `<option value="${esc(opt)}" ${value === opt ? "selected" : ""}>${esc(opt)}</option>`).join("")}</select></label>`;
@@ -1103,6 +1141,7 @@
       return `<div class="preset-editor">
         ${items.map((item, index) => `<div class="preset-row">
           <label>Name<input data-path="presets.items.${index}.name" value="${esc(item.name || "")}"></label>
+          <label>Quelle<input data-path="presets.items.${index}.source" value="${esc(item.source || "")}"></label>
           <label>Media ID<input data-path="presets.items.${index}.media_id" value="${esc(item.media_id || "")}"></label>
           <label>Typ<input data-path="presets.items.${index}.media_type" value="${esc(item.media_type || "radio")}"></label>
           <button data-preset-action="up" data-index="${index}" title="Hoch">↑</button>
@@ -1123,7 +1162,7 @@
 
     presetAction(action, index) {
       const items = clone(this._config.presets.items || []);
-      if (action === "add") items.push({ name: "Neues Preset", media_id: "", media_type: "radio", icon: "mdi:radio" });
+      if (action === "add") items.push({ name: "Neues Preset", source: "", media_id: "", media_type: "radio", icon: "mdi:radio" });
       if (action === "remove") items.splice(index, 1);
       if (action === "up" && index > 0) [items[index - 1], items[index]] = [items[index], items[index - 1]];
       this.set("presets.items", items);
